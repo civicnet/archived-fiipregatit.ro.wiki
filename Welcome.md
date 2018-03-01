@@ -1,3 +1,11 @@
+
+# Installation notes
+This application uses Wordpress as a CMS.
+
+Project was set up using Trellis: https://roots.io
+Documentation of Trellis is pretty straight-forward. If you have questions open an issue and label it `question` please.
+
+
 ## Getting started
 ### Notes: ###
 
@@ -14,9 +22,9 @@
 ```
 $> git clone https://github.com/civictechro/fiipregatit.ro
 $> cd fiipregatit.ro/trellis/group_vars/development/
-$> cp vault.yml.dist vault.yml
-$> vim vault.yml // feel free to change the default admin password
-$> cd ../../../../ // go back to the trellis directory
+$> cp sample.vault.yml vault.yml
+$> vim vault.yml # feel free to change the default admin password
+$> cd ../../../../ # go back to the trellis directory
 $> vagrant up
 ```
 
@@ -29,15 +37,17 @@ Open `http://dev.fiipregatit.ro/admin`. Use the admin password you just set in `
 Once logged in, it's time to config a few things in the admin panel:
 
 - Go to `Appearance->Themes` and enable **fiipregătit.ro**, our custom theme
-- Navigate to `Plugins->Installed Plugins` and enable `Advanced Custom Fields`
-- Now that we have custom fields enabled, we need to import our data structures. Go to `Custom Fields->Tools`, and upload `fiipregatit.ro/site/config/misc/acf-export-yyyy-mm-dd.json` using the `Import Field Groups` panel.
+- Go to `Custom Fields->Tools`, and upload `fiipregatit.ro/site/config/misc/acf-export-yyyy-mm-dd.json` using the `Import Field Groups` panel.
 - The navigation is not enabled by default. To add the main navigation go to `Appearance->Customize->Menus->Main Navigation` and create the menu. Make sure you check the `Main Navigation` menu location here. Publish when you're done.
 - Lastly, it's time to import some scaffolding data. Navigate to `Tools->Import` and select `Run Importer` for the WordPress option (last one). Now import  `fiipregatit.ro/site/config/misc/fiipregtitro.wordpress.yyyy-mm-dd.xml`
 
+#### A note on imports ####
+Unless you're debugging - always import the most recent timestamps.
+
 ### Known issues ###
-- The `Export/Import` flow for the data scaffolding is less than ideal since it doesn't take into account the media library so the guides and campaigns are broken and will not display properly. See #46
+- The `Export/Import` flow for the data scaffolding is less than ideal since it doesn't take into account the media library so the guides and campaigns are broken and will not display properly. See issue #46
 - The import flow will throw a lot of E_NOTICEs *sigh*
-- Some of the steps described here could probably be automated: #48
+- Some of the steps described here could probably be automated: issue #48
 
 
 ## Setup for frontend dev ##
@@ -60,9 +70,33 @@ $> gulp watch // to compile assets and live reload on changes
 ## A note on credentials ##
 Please note `{development,production,staging}/vault.yml` are added to `.gitignore`.
 
-To add your credentials simply copy the `vault.yml.dist` to `vault.yml` and change your credentials accordingly.
+To add your credentials simply copy the `sample.vault.yml` to `vault.yml` and change your credentials accordingly.
 
-**Please change the vault.yml.dist files if you make changes to vault configurations.**
+**Please change the sample.vault.yml files if you make changes to vault configurations.**
+
+## Working on search? ##
+We use [Algolia](https://www.algolia.com) for search. If you're not actively working
+on search, there's no need for you to read further. If you are:
+
+- You need to create an account on Algolia. They offer a free plan, that should be
+more than enough for development purposes.
+- Go to `Algolia->Settings`: Add the API keys from your [Algolia app dashboard](https://www.algolia.com/manage/applications).
+- Go to `Algolia->Autocomplete`:  Check `Enable autocomplete`, then check `Ghiduri` and `Campanii` and hit `Save changes`. Make sure you re-index both `Ghiduri` and `Campanii`.
+- Go to `Algolia->Search Page`: Check `Use Algolia with Instantsearch.js`. `Save changes` and hit `Re-index search page records`.
+
+Now that you're set, here's the code:
+- `sage/algolia/` contains the templates for the autocomplete dropdown (`autocomplete.php`) and the search results page (`instantsearch.php`)
+- `sage/lib/Algolia/` contains the code used for indexing our custom post types
+
+There are also settings in the Algolia dashboard that you can set, but they are mostly for determining which results are more relevant. You will probably have to go to each index, the `display` tab, and add `preview_text` to the `Attributes to snippet` property. This is the text we display below each search result.
+
+## Troubleshooting ##
+```
+Node Sass does not yet support your current environment: Windows 64-bit with Unsupported runtime (57)
+```
+Fix:
+- If using node v8.0, bump it down (v6.0 should be fine) - https://github.com/jakearchibald/wittr/issues/20#issuecomment-342469349
+- `npm rebuild node-sass` if the above fails - https://github.com/sass/node-sass/issues/1764\
 
 ## More documentation ##
 Frontend work: https://roots.io/sage/docs/theme-development-and-building/
